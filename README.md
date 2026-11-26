@@ -64,3 +64,13 @@ Your Supabase project URL and anon key are public browser configuration by desig
 4. This static-site version does **not** automatically verify UPI payments, generate a bank-issued transaction ID, or store payment records in Supabase. The displayed Order ID and QR reference are website-generated tracking references, not proof of payment.
 5. For automatic success confirmation and gateway-issued Payment IDs, connect a payment gateway with a server-side order-creation and webhook verification endpoint. Keep all gateway secret keys on the server; never put them in website files.
 6. When a piece is confirmed paid, set its availability to **Sold** (or **Reserved** while awaiting verification).
+
+## Design edition (charcoal / paper)
+
+- The site now opens in a dark charcoal theme. The **PAPER** button in the header switches to a warm paper theme; your choice is remembered in the browser.
+- `style.css` holds every colour in CSS variables at the top, so the palette is easy to change.
+- `experience.js` contains the animations and extras (hero sketch-draw, smooth scroll, card tilt, save/share, FLIP filters, commission drafts). It never changes artwork loading, admin, storage or payment logic — those remain in `script.js`, `supabase-config.js` and `payment-config.js`.
+- The commission WhatsApp number is set near the top of `initCommission()` in `experience.js` (currently the number from the UPI ID). Change it there if your WhatsApp number is different.
+- `assets/favicon.svg` and `assets/og-image.png` are the site icon and social preview image. Replace the PNG with a photo of a favourite drawing whenever you like.
+- GSAP, ScrollTrigger and Lenis load from a CDN. If they cannot load, the site still works: animations are skipped and the process steps stack vertically.
+- Everything that respects `prefers-reduced-motion` stays still: the custom cursor, particles, smooth scroll and pinning are disabled for those visitors and on touch screens.

@@ -3,19 +3,78 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Pratham's graphite and charcoal art portfolio. Portraits, devotional art and studies in light and shadow.">
-  <meta name="theme-color" content="#11110f">
   <title>Pratham — The Art of Details</title>
+  <meta name="description" content="Pratham is a self-driven sketch artist from India working in graphite and charcoal. Explore original portraits, devotional art and studies in light and shadow.">
+  <meta name="theme-color" content="#11110f">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://prathammmmalviya.github.io/artsbyprathamm/">
+
+  <!-- Open Graph / social sharing -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="artsbyprathamm">
+  <meta property="og:title" content="Pratham — The Art of Details">
+  <meta property="og:description" content="Original graphite and charcoal art. Portraits, devotion and studies in light and shadow. Est. 2024.">
+  <meta property="og:url" content="https://prathammmmalviya.github.io/artsbyprathamm/">
+  <meta property="og:image" content="https://prathammmmalviya.github.io/artsbyprathamm/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pratham — The Art of Details. Graphite and charcoal artwork.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Pratham — The Art of Details">
+  <meta name="twitter:description" content="Original graphite and charcoal art by Pratham, India.">
+  <meta name="twitter:image" content="https://prathammmmalviya.github.io/artsbyprathamm/assets/og-image.png">
+
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <noscript><style>.preloader{display:none}.sketch-stroke{opacity:0}.sketch-fill{opacity:1}.skeleton-card{display:none}</style></noscript>
+
+  <!-- Basic structured data for search engines -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        "name": "Pratham",
+        "description": "Self-driven sketch artist from India working in graphite and charcoal: portraits, devotional art and studies in light and shadow.",
+        "url": "https://prathammmmalviya.github.io/artsbyprathamm/",
+        "email": "mailto:artsbyprathamm@gmail.com",
+        "sameAs": ["https://www.instagram.com/artsbyprathamm/"]
+      },
+      {
+        "@type": "WebSite",
+        "name": "artsbyprathamm — The Art of Details",
+        "url": "https://prathammmmalviya.github.io/artsbyprathamm/",
+        "inLanguage": "en-IN"
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
+
+  <!-- Preloader: one hand-drawn line, then the page is revealed -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <svg class="preloader-mark" viewBox="0 0 240 90" aria-hidden="true">
+      <path d="M8 70 C42 16 66 20 94 46 S150 84 232 18" />
+    </svg>
+    <span class="preloader-word">artsbyprathamm</span>
+    <span class="preloader-line"></span>
+  </div>
+
   <div class="grain" aria-hidden="true"></div>
   <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
+  <div class="progress-rail" aria-hidden="true"><span class="progress-pencil"></span></div>
+  <div class="cursor" aria-hidden="true"><span class="cursor-tip"></span><span class="cursor-label">View</span></div>
+  <div class="theme-wipe" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <header class="site-header">
     <a class="brand brand-social" href="https://www.instagram.com/artsbyprathamm/" target="_blank" rel="noreferrer" aria-label="Instagram artsbyprathamm"><svg class="instagram-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="ig-dot" cx="17.5" cy="6.5" r="1"/></svg><span>artsbyprathamm</span></a>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" title="Toggle paper mode"><span class="theme-toggle-dot"></span><span class="theme-toggle-label">PAPER</span><span class="sr-only theme-toggle-state">Switch to paper mode</span></button>
     <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button>
     <nav class="nav">
       <a href="#work">Selected work</a>
@@ -26,11 +85,23 @@
   </header>
 
   <main>
+    <!-- 1. HERO — signature moment: the headline is drawn like pencil strokes -->
     <section class="hero" id="home">
+      <div class="pencil-bg" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <div class="hero-copy">
         <p class="eyebrow"><span class="eyebrow-line"></span> GRAPHITE · CHARCOAL · PORTRAITURE</p>
-        <h1>The beauty<br>of <em>every detail.</em></h1>
-        <p class="hero-intro">I’m Pratham, an artist exploring emotion, devotion and realism through the quiet language of pencil and charcoal.</p>
+        <h1 class="hero-title">
+          <span class="sr-only">The beauty of every detail.</span>
+          <svg class="hero-sketch" viewBox="0 0 900 250" aria-hidden="true" preserveAspectRatio="xMinYMid meet">
+            <text x="0" y="106" class="sketch-smudge">The beauty</text>
+            <text x="0" y="226" class="sketch-smudge">of <tspan class="sketch-accent">every detail.</tspan></text>
+            <text x="0" y="106" class="sketch-stroke">The beauty</text>
+            <text x="0" y="226" class="sketch-stroke">of <tspan class="sketch-accent">every detail.</tspan></text>
+            <text x="0" y="106" class="sketch-fill">The beauty</text>
+            <text x="0" y="226" class="sketch-fill">of <tspan class="sketch-accent">every detail.</tspan></text>
+          </svg>
+        </h1>
+        <p class="hero-intro">I'm Pratham, an artist exploring emotion, devotion and realism through the quiet language of pencil and charcoal.</p>
         <div class="hero-actions">
           <a class="explore-artwork-switch" href="#work"><span class="explore-switch-label">ENTER THE COLLECTION</span><span class="explore-switch-main">Explore artwork <i>↗</i></span></a>
         </div>
@@ -41,13 +112,18 @@
         <span class="collection-note-bottom"><i></i> GRAPHITE & CHARCOAL / INDIA</span>
       </div>
       <div class="hero-side-note">AN ARTIST’S JOURNAL — EST. 2024</div>
+      <div class="scroll-cue" aria-hidden="true"><i>↓</i> SCROLL TO EXPLORE</div>
     </section>
 
-    <section class="intro-strip">
-      <p>Every line has a purpose.<br><em>Every shadow tells a story.</em></p>
-      <span class="strip-mark">✳</span>
+    <!-- 2. MARQUEE -->
+    <section class="marquee-strip" aria-label="Original art, made by hand, art that stays">
+      <div class="marquee-track" aria-hidden="true">
+        <div class="marquee-group"><span>Original art <i>✳</i> Made by hand <i>✳</i> Art that stays <i>✳</i></span></div>
+        <div class="marquee-group"><span>Original art <i>✳</i> Made by hand <i>✳</i> Art that stays <i>✳</i></span></div>
+      </div>
     </section>
 
+    <!-- 3. SELECTED WORK / ART SHOP -->
     <section class="work-section section-pad" id="work">
       <div class="section-heading">
         <div><p class="eyebrow">THE ART SHOP / ORIGINALS & COMMISSIONS</p><h2>Find a piece<br>to <em>keep.</em></h2></div>
@@ -60,11 +136,16 @@
         <button class="filter" data-filter="studies">Studies</button>
       </div>
       <div class="gallery" id="artwork-gallery">
-        <p class="gallery-loading">Your artwork collection will appear here.</p>
+        <!-- Skeleton loaders are removed automatically when artwork loads -->
+        <div class="skeleton-card"><span></span><i></i><b></b></div>
+        <div class="skeleton-card"><span></span><i></i><b></b></div>
+        <div class="skeleton-card"><span></span><i></i><b></b></div>
+        <div class="skeleton-card"><span></span><i></i><b></b></div>
       </div>
-      <p class="gallery-hint">Each artwork is an original, one-of-a-kind piece. Open a listing to view full details and enquire about purchasing or commissioning a custom sketch.</p>
+      <p class="gallery-hint">Each artwork is an original, one-of-a-kind piece. Open a listing to view full details and enquire about purchasing or commissioning a custom sketch. Save the ones you love and share them with a friend.</p>
     </section>
 
+    <!-- 4. ABOUT -->
     <section class="about-section section-pad" id="about">
       <a class="about-mark about-instagram" href="https://www.instagram.com/artsbyprathamm/" target="_blank" rel="noreferrer" aria-label="Instagram artsbyprathamm"><svg class="instagram-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="ig-dot" cx="17.5" cy="6.5" r="1"/></svg><span>artsbyprathamm</span></a>
       <div class="about-content">
@@ -75,23 +156,34 @@
         <a class="underlined-link" href="#work">Explore available art <span>↗</span></a>
       </div>
       <div class="about-side">
-        <div class="about-photo-placeholder"><span>THE ARTIST<br>AT WORK</span><i>✳</i></div>
+        <div class="about-photo-placeholder"><canvas class="dust-canvas" aria-hidden="true"></canvas><span>THE ARTIST<br>AT WORK</span><i>✳</i></div>
         <p>BASED IN INDIA<br>WORKING IN GRAPHITE & CHARCOAL</p>
       </div>
     </section>
 
+    <!-- 5. PROCESS — pinned on desktop, stacked on mobile -->
     <section class="process-section section-pad" id="process">
       <div class="section-heading">
         <div><p class="eyebrow">BEHIND THE LINES</p><h2>Made with <em>patience.</em></h2></div>
         <p class="section-desc">A little glimpse into the slow, thoughtful process behind each piece.</p>
       </div>
-      <div class="process-grid">
-        <article><span>01</span><h3>Observe</h3><p>Finding the expression, the light and the little things that matter.</p></article>
-        <article><span>02</span><h3>Build</h3><p>Layering values and forms, from the lightest marks to deeper shadows.</p></article>
-        <article><span>03</span><h3>Refine</h3><p>Bringing the details together until the drawing feels complete.</p></article>
+      <div class="process-visual" aria-hidden="true">
+        <svg viewBox="0 0 420 300" preserveAspectRatio="xMidYMid meet">
+          <g class="sketch-progress"><path d="M84 268 C68 196 92 106 172 60 C246 18 330 48 344 126 C356 196 306 274 226 282" /></g>
+          <g class="sketch-progress"><path d="M150 132 C168 116 194 116 210 130 M252 124 C270 110 296 112 310 128 M178 158 C188 164 200 164 208 158 M270 154 C280 160 292 160 300 154 M228 160 C220 196 216 210 232 220 C246 228 258 220 264 208" /></g>
+          <g class="sketch-progress"><path d="M104 244 C142 214 154 174 152 146 M326 212 C300 190 292 158 296 132 M164 250 C200 268 258 270 296 246 M128 174 C142 190 146 210 144 228 M312 164 C298 180 294 200 298 218" /></g>
+        </svg>
+      </div>
+      <div class="process-viewport">
+        <div class="process-grid">
+          <article><span>01</span><h3>Observe</h3><p>Finding the expression, the light and the little things that matter.</p></article>
+          <article><span>02</span><h3>Build</h3><p>Layering values and forms, from the lightest marks to deeper shadows.</p></article>
+          <article><span>03</span><h3>Refine</h3><p>Bringing the details together until the drawing feels complete.</p></article>
+        </div>
       </div>
     </section>
 
+    <!-- 6. CONTACT -->
     <section class="contact-section section-pad" id="contact">
       <p class="eyebrow">HAVE A PROJECT IN MIND?</p>
       <h2>Let’s make<br>something <em>meaningful.</em></h2>
@@ -100,11 +192,25 @@
         <a class="contact-method" id="contact-email" href="mailto:artsbyprathamm@gmail.com"><span class="contact-method-icon">✉</span><span><small>FOR ORDERS & ENQUIRIES</small><strong>Email me</strong><em>Discuss a purchase or custom commission ↗</em></span></a>
         <a class="contact-method" href="https://www.instagram.com/artsbyprathamm/" target="_blank" rel="noreferrer"><span class="contact-method-icon"><svg class="instagram-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="ig-dot" cx="17.5" cy="6.5" r="1"/></svg></span><span><small>FOLLOW THE ART JOURNEY</small><strong>@artsbyprathamm</strong><em>See new sketches and behind the scenes ↗</em></span></a>
       </div>
+      <form class="commission-form" id="commission-form">
+        <p class="eyebrow">COMMISSION ENQUIRY</p>
+        <div class="commission-row">
+          <label>Your name<input id="commission-name" type="text" autocomplete="name" placeholder="How should I address you?"></label>
+          <label>Your email<input id="commission-email" type="email" autocomplete="email" placeholder="you@example.com"></label>
+        </div>
+        <label>What would you like?<select id="commission-type"><option>Portrait commission</option><option>Devotional artwork</option><option>Light & shadow study</option><option>Something else</option></select></label>
+        <label>Tell me about it<textarea id="commission-message" rows="3" placeholder="Size, subject, reference photos, timeline..."></textarea></label>
+        <div class="commission-actions">
+          <button class="button button-light" type="submit">Prepare email <span>↗</span></button>
+          <button class="button button-ghost" type="button" id="commission-whatsapp">Message on WhatsApp <span>↗</span></button>
+        </div>
+        <p class="form-message" id="commission-status" role="status"></p>
+      </form>
       <div class="contact-social"><span>INDIA · ORIGINAL ARTWORKS · CUSTOM COMMISSIONS</span></div>
     </section>
   </main>
 
-
+  <!-- Artwork details (all IDs preserved for script.js) -->
   <dialog class="art-details-dialog" id="art-details-dialog">
     <button class="lightbox-close" id="details-close" aria-label="Close details">×</button>
     <div class="details-layout">
@@ -125,6 +231,7 @@
     </div>
   </dialog>
 
+  <!-- UPI payment (logic unchanged, styling updated) -->
   <dialog class="upi-payment-dialog" id="upi-payment-dialog" aria-labelledby="upi-payment-title">
     <button class="lightbox-close" id="upi-payment-close" aria-label="Close payment">×</button>
     <div class="upi-payment-content">
@@ -165,6 +272,7 @@
     </div>
   </dialog>
 
+  <!-- Admin login -->
   <dialog class="admin-dialog" id="admin-login-dialog">
     <button class="lightbox-close" data-close-dialog="admin-login-dialog" aria-label="Close">×</button>
     <p class="eyebrow">PRIVATE AREA</p>
@@ -178,6 +286,7 @@
     </form>
   </dialog>
 
+  <!-- Admin manage artworks -->
   <dialog class="admin-dialog admin-dashboard" id="admin-dashboard-dialog">
     <button class="lightbox-close" data-close-dialog="admin-dashboard-dialog" aria-label="Close">×</button>
     <div class="admin-heading">
@@ -212,6 +321,7 @@
     </div>
   </dialog>
 
+  <!-- 7. FOOTER + back to top -->
   <button class="back-to-top" id="back-to-top" aria-label="Back to top">↑</button>
   <footer class="footer"><a class="brand brand-social" href="https://www.instagram.com/artsbyprathamm/" target="_blank" rel="noreferrer"><svg class="instagram-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="ig-dot" cx="17.5" cy="6.5" r="1"/></svg><span>artsbyprathamm</span></a><p>© <span id="year"></span> PRATHAM. MADE WITH PATIENCE.</p><div class="footer-links"><a href="#home">BACK TO TOP ↑</a><button id="open-admin">ADMIN</button></div></footer>
 
@@ -220,10 +330,16 @@
     <img src="" alt="">
     <p class="lightbox-caption"></p>
   </dialog>
+
+  <!-- Original logic: untouched. Animation/extras layer loads last. -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="payment-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
   <script src="script.js"></script>
+  <script src="experience.js"></script>
 </body>
 </html>
