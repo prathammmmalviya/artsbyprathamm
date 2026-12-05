@@ -69,8 +69,8 @@ Your Supabase project URL and anon key are public browser configuration by desig
 
 - The site now opens in a dark charcoal theme. The **PAPER** button in the header switches to a warm paper theme; your choice is remembered in the browser.
 - `style.css` holds every colour in CSS variables at the top, so the palette is easy to change.
-- `experience.js` contains the animations and extras (hero sketch-draw, smooth scroll, card tilt, save/share, FLIP filters, commission drafts). It never changes artwork loading, admin, storage or payment logic — those remain in `script.js`, `supabase-config.js` and `payment-config.js`.
+- `experience.js` contains the animations and extras (hero sketch-draw, graphite dust, smooth scroll, pointer parallax, scroll-reactive marquee, card tilt + spotlight, save/share, FLIP filters, animated filter rule, save burst, rotating artist stamp, dialog reveals, commission drafts). It never changes artwork loading, admin, storage or payment logic — those remain in `script.js`, `supabase-config.js` and `payment-config.js`.
 - The commission WhatsApp number is set near the top of `initCommission()` in `experience.js` (currently the number from the UPI ID). Change it there if your WhatsApp number is different.
 - `assets/favicon.svg` and `assets/og-image.png` are the site icon and social preview image. Replace the PNG with a photo of a favourite drawing whenever you like.
 - GSAP, ScrollTrigger and Lenis load from a CDN. If they cannot load, the site still works: animations are skipped and the process steps stack vertically.
-- Everything that respects `prefers-reduced-motion` stays still: the custom cursor, particles, smooth scroll and pinning are disabled for those visitors and on touch screens.
+- Everything that respects `prefers-reduced-motion` stays still. On touch screens the custom cursor, magnetic hover and pinning are skipped, while the dust, spotlight, tap tilt, ripple, reveals and scroll effects run in lighter form so phones still feel alive without draining the battery.

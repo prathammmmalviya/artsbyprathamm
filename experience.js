@@ -170,6 +170,132 @@
   }
 
   /* ----------------------------------------------------------------------
+     HERO ATMOSPHERE — drifting graphite dust + gentle pointer parallax
+     ---------------------------------------------------------------------- */
+  function initHeroDust() {
+    if (reduced) return;
+    const canvas = $('#hero-dust');
+    const hero = $('#home');
+    if (!canvas || !hero || !canvas.getContext) return;
+    const ctx = canvas.getContext('2d');
+    let width = 0, height = 0, particles = [], frame = null, active = false;
+    const pointer = { x: -9999, y: -9999 };
+    // Lighter particle count and pixel ratio on phones keeps it smooth.
+    const particleCount = finePointer ? 42 : 20;
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = Math.min(window.devicePixelRatio || 1, finePointer ? 2 : 1.5);
+      width = rect.width; height = rect.height;
+      canvas.width = Math.max(1, Math.round(width * ratio));
+      canvas.height = Math.max(1, Math.round(height * ratio));
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      particles = Array.from({ length: particleCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.4 + .35,
+        vx: (Math.random() - .5) * .12,
+        vy: -(Math.random() * .2 + .05),
+        alpha: Math.random() * .25 + .05
+      }));
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+      particles.forEach(p => {
+        const dx = pointer.x - p.x;
+        const dy = pointer.y - p.y;
+        const distance = Math.hypot(dx, dy);
+        // Dust leans towards the pointer, then drifts back into its own current.
+        if (distance < 150 && distance > 0) {
+          p.x += (dx / distance) * .28;
+          p.y += (dy / distance) * .28;
+        }
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y < -6) { p.y = height + 6; p.x = Math.random() * width; }
+        if (p.x < -6) p.x = width + 6;
+        if (p.x > width + 6) p.x = -6;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(180, 148, 111, ${p.alpha})`;
+        ctx.fill();
+      });
+      frame = requestAnimationFrame(draw);
+    }
+
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries[0] && entries[0].isIntersecting;
+      if (visible && !active) { active = true; resize(); draw(); }
+      else if (!visible && active) { active = false; cancelAnimationFrame(frame); }
+    }, { threshold: .02 });
+    observer.observe(hero);
+
+    const followPointer = event => {
+      const rect = hero.getBoundingClientRect();
+      pointer.x = event.clientX - rect.left;
+      pointer.y = event.clientY - rect.top;
+    };
+    const releasePointer = () => { pointer.x = -9999; pointer.y = -9999; };
+    hero.addEventListener('pointermove', followPointer, { passive: true });
+    hero.addEventListener('pointerdown', followPointer, { passive: true });
+    hero.addEventListener('pointerup', releasePointer, { passive: true });
+    hero.addEventListener('pointercancel', releasePointer, { passive: true });
+    hero.addEventListener('pointerleave', releasePointer);
+    window.addEventListener('resize', () => { if (active) resize(); }, { passive: true });
+  }
+
+  function initHeroParallax() {
+    if (!hasGSAP || reduced) return;
+    const hero = $('#home');
+    if (!hero) return;
+    const gsap = window.gsap;
+    const note = $('.hero-collection-note', hero);
+    const bg = $('.pencil-bg', hero);
+    if (!note && !bg) return;
+
+    // Scroll parallax works on touch too; pointer parallax adds the desktop layer.
+    if (bg) {
+      gsap.to(bg, {
+        yPercent: 9, ease: 'none',
+        scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true }
+      });
+    }
+    if (note) {
+      gsap.to(note, {
+        yPercent: -5, ease: 'none',
+        scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true }
+      });
+    }
+
+    const noteX = note ? gsap.quickTo(note, 'x', { duration: .9, ease: 'power3.out' }) : null;
+    const noteY = note ? gsap.quickTo(note, 'y', { duration: .9, ease: 'power3.out' }) : null;
+    const bgX = bg ? gsap.quickTo(bg, 'x', { duration: 1.4, ease: 'power3.out' }) : null;
+    const bgY = bg ? gsap.quickTo(bg, 'y', { duration: 1.4, ease: 'power3.out' }) : null;
+
+    // Wait for the signature intro to finish before taking over transforms.
+    let ready = false;
+    window.setTimeout(() => { ready = true; }, 2200);
+
+    hero.addEventListener('pointermove', event => {
+      if (!ready) return;
+      const rect = hero.getBoundingClientRect();
+      const nx = (event.clientX - rect.left) / rect.width - .5;
+      const ny = (event.clientY - rect.top) / rect.height - .5;
+      if (noteX) noteX(nx * 16);
+      if (noteY) noteY(ny * 14);
+      if (bgX) bgX(nx * -22);
+      if (bgY) bgY(ny * -16);
+    }, { passive: true });
+    hero.addEventListener('pointerleave', () => {
+      if (noteX) noteX(0);
+      if (noteY) noteY(0);
+      if (bgX) bgX(0);
+      if (bgY) bgY(0);
+    });
+  }
+
+  /* ----------------------------------------------------------------------
      SCROLL REVEALS — restrained text/line reveals
      ---------------------------------------------------------------------- */
   function initScrollReveals() {
@@ -183,6 +309,16 @@
       });
     });
 
+    // Section-level reveals also run on phones, where pointer effects are limited.
+    $$('.section-heading, .filters, .about-mark, .about-content, .about-side, .process-visual, .contact-methods, .commission-form, .contact-social, .gallery-hint').forEach(el => {
+      if (el.dataset.gsapReveal === '1') return;
+      el.dataset.gsapReveal = '1';
+      gsap.from(el, {
+        opacity: 0, y: 24, duration: .8, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 92%', once: true }
+      });
+    });
+
     // Simple word-level reveal for short, plain-text headings only.
     $$('.process-grid h3, .contact-copy').forEach(el => {
       if (el.dataset.splitDone) return;
@@ -193,6 +329,40 @@
         yPercent: 110, opacity: 0, duration: .75, stagger: .055, ease: 'power3.out',
         scrollTrigger: { trigger: el, start: 'top 90%', once: true }
       });
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+     MARQUEE — reacts to scroll speed, reverses on scroll-up, pauses on hover
+     ---------------------------------------------------------------------- */
+  function initMarquee() {
+    if (!hasGSAP || reduced) return;
+    const track = $('.marquee-track');
+    const strip = $('.marquee-strip');
+    if (!track || !strip) return;
+    const gsap = window.gsap;
+
+    track.classList.add('js-marquee');
+    const tween = gsap.to(track, { xPercent: -50, duration: 30, ease: 'none', repeat: -1 });
+    let target = 1;
+    let hovered = false;
+    let settle = null;
+
+    strip.addEventListener('pointerenter', () => { hovered = true; });
+    strip.addEventListener('pointerleave', () => { hovered = false; });
+    window.ScrollTrigger.create({
+      start: 0,
+      end: 'max',
+      onUpdate: self => {
+        const velocity = self.getVelocity();
+        target = Math.abs(velocity) > 40 ? gsap.utils.clamp(-3, 4.5, 1 + velocity / 1000) : 1;
+        clearTimeout(settle);
+        settle = setTimeout(() => { target = 1; }, 180);
+      }
+    });
+    gsap.ticker.add(() => {
+      const goal = hovered ? 0 : target;
+      tween.timeScale(tween.timeScale() + (goal - tween.timeScale()) * .08);
     });
   }
 
@@ -216,6 +386,37 @@
     if (value.includes('reserved')) return 'badge-reserved';
     if (value.includes('sold')) return 'badge-sold';
     return 'badge-na';
+  }
+
+  // A tiny shower of graphite specks when a work is saved.
+  function burstFrom(button) {
+    if (!hasGSAP || reduced || !button) return;
+    const gsap = window.gsap;
+    const rect = button.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    gsap.fromTo(button, { scale: .72 }, {
+      scale: 1, duration: .45, ease: 'back.out(3)',
+      onComplete: () => gsap.set(button, { clearProps: 'transform' })
+    });
+
+    for (let i = 0; i < 9; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'save-burst';
+      dot.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(dot);
+      const angle = (Math.PI * 2 * i) / 9 + Math.random() * .5;
+      const distance = 20 + Math.random() * 22;
+      gsap.set(dot, { x: cx, y: cy, scale: 1 });
+      gsap.to(dot, {
+        x: cx + Math.cos(angle) * distance,
+        y: cy + Math.sin(angle) * distance,
+        opacity: 0, scale: 0,
+        duration: .5 + Math.random() * .25, ease: 'power2.out',
+        onComplete: () => dot.remove()
+      });
+    }
   }
 
   function initGallery() {
@@ -260,6 +461,7 @@
         button.setAttribute('aria-label', `Remove ${title} from saved works`);
         button.textContent = '♥';
         toast('Saved to your collection');
+        burstFrom(button);
       }
       writeWishlist(list);
     }
@@ -285,16 +487,32 @@
     }
 
     function tiltCard(card, image) {
-      if (!finePointer || !hasGSAP || reduced) return;
+      if (!hasGSAP || reduced) return;
       const gsap = window.gsap;
+      // Desktop gets a fuller tilt; a tap-and-drag on touch gets a gentler one.
+      const strength = finePointer ? 8 : 5.5;
       const rotateX = gsap.quickTo(image, 'rotationX', { duration: .45, ease: 'power3.out' });
       const rotateY = gsap.quickTo(image, 'rotationY', { duration: .45, ease: 'power3.out' });
-      card.addEventListener('pointermove', event => {
+      const reset = () => {
+        rotateX(0); rotateY(0);
+        card.classList.remove('is-touched');
+      };
+      const tilt = event => {
         const rect = card.getBoundingClientRect();
-        rotateY(((event.clientX - rect.left) / rect.width - .5) * 8);
-        rotateX(-((event.clientY - rect.top) / rect.height - .5) * 8);
+        rotateY(((event.clientX - rect.left) / rect.width - .5) * strength);
+        rotateX(-((event.clientY - rect.top) / rect.height - .5) * strength);
+      };
+      card.addEventListener('pointerdown', event => {
+        card.classList.add('is-touched');
+        tilt(event);
       }, { passive: true });
-      card.addEventListener('pointerleave', () => { rotateX(0); rotateY(0); });
+      card.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch' && event.buttons === 0) return;
+        tilt(event);
+      }, { passive: true });
+      card.addEventListener('pointerup', reset, { passive: true });
+      card.addEventListener('pointercancel', reset, { passive: true });
+      card.addEventListener('pointerleave', reset);
     }
 
     function enhance() {
@@ -321,6 +539,22 @@
           image.dataset.lazyImage = source;
           if (imageObserver) imageObserver.observe(image);
           else image.style.setProperty('--art-image', source);
+        }
+
+        // A soft spotlight follows the pointer over the drawing.
+        if (image) {
+          const spotlight = document.createElement('span');
+          spotlight.className = 'spotlight';
+          spotlight.setAttribute('aria-hidden', 'true');
+          image.appendChild(spotlight);
+          const moveSpot = event => {
+            const rect = image.getBoundingClientRect();
+            image.style.setProperty('--spot-x', `${((event.clientX - rect.left) / rect.width) * 100}%`);
+            image.style.setProperty('--spot-y', `${((event.clientY - rect.top) / rect.height) * 100}%`);
+          };
+          image.addEventListener('pointerenter', moveSpot, { passive: true });
+          image.addEventListener('pointerdown', moveSpot, { passive: true });
+          image.addEventListener('pointermove', moveSpot, { passive: true });
         }
 
         const badge = $('.card-sale-row span', card);
@@ -408,6 +642,43 @@
   }
 
   /* ----------------------------------------------------------------------
+     FILTER INDICATOR — the active rule glides between categories
+     ---------------------------------------------------------------------- */
+  function initFilterIndicator() {
+    const filters = $('.filters');
+    const indicator = filters && $('.filter-indicator', filters);
+    if (!filters || !indicator) return;
+    let frame = null;
+
+    const position = () => {
+      const active = $('.filter.active', filters);
+      if (!active) return;
+      indicator.style.width = `${active.offsetWidth}px`;
+      indicator.style.transform = `translateX(${active.offsetLeft}px)`;
+      indicator.style.opacity = '1';
+    };
+    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(position); };
+
+    filters.addEventListener('click', event => {
+      if (event.target.closest('.filter')) setTimeout(schedule, 30);
+    });
+    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('load', schedule);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule).catch(() => {});
+    schedule();
+
+    // Pop the artwork count whenever the original filter logic updates it.
+    const count = $('#work-count');
+    if (count && hasGSAP && !reduced) {
+      new MutationObserver(() => {
+        window.gsap.fromTo(count, { scale: 1.4 }, {
+          scale: 1, duration: .45, ease: 'back.out(2.5)', clearProps: 'transform'
+        });
+      }).observe(count, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
+  /* ----------------------------------------------------------------------
      SHARED-ELEMENT ZOOM — card image into the artwork details dialog
      ---------------------------------------------------------------------- */
   function initDetailsZoom() {
@@ -444,22 +715,28 @@
       });
     });
 
-    // Gentle zoom/pan inside the open details panel (fine pointers only).
+    // Gentle peek/pan inside the open details panel — hover or touch-drag.
     const image = $('#details-image');
-    if (image && finePointer) {
+    if (image) {
       const gsap = window.gsap;
       const panX = gsap.quickTo(image, 'x', { duration: .4, ease: 'power3.out' });
       const panY = gsap.quickTo(image, 'y', { duration: .4, ease: 'power3.out' });
-      image.addEventListener('pointerenter', () => gsap.to(image, { scale: 1.05, duration: .5, ease: 'power3.out' }));
+      const zoomIn = () => gsap.to(image, { scale: 1.05, duration: .5, ease: 'power3.out' });
+      const reset = () => {
+        panX(0); panY(0);
+        gsap.to(image, { scale: 1, duration: .5, ease: 'power3.out' });
+      };
+      image.addEventListener('pointerenter', zoomIn);
+      image.addEventListener('pointerdown', zoomIn);
       image.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch' && event.buttons === 0) return;
         const rect = image.getBoundingClientRect();
         panX((event.clientX - rect.left - rect.width / 2) * .035);
         panY((event.clientY - rect.top - rect.height / 2) * .035);
       }, { passive: true });
-      image.addEventListener('pointerleave', () => {
-        panX(0); panY(0);
-        gsap.to(image, { scale: 1, duration: .5, ease: 'power3.out' });
-      });
+      image.addEventListener('pointerup', () => { if (!finePointer) reset(); });
+      image.addEventListener('pointercancel', reset);
+      image.addEventListener('pointerleave', reset);
     }
 
     // Smooth close: animate out, then use the original close() method.
@@ -504,17 +781,46 @@
       return () => { if (tween.scrollTrigger) tween.scrollTrigger.kill(); tween.kill(); };
     });
 
-    const lines = $$('.process-visual .sketch-progress');
-    if (lines.length) {
-      gsap.to(lines, {
+    // On phones the steps stack, so reveal them one by one as they arrive.
+    mm.add('(max-width: 860px)', () => {
+      const cards = $$('.process-grid article');
+      if (!cards.length) return () => {};
+      const tween = gsap.from(cards, {
+        opacity: 0, y: 30, duration: .7, stagger: .14, ease: 'power3.out',
+        scrollTrigger: { trigger: '#process', start: 'top 74%', once: true }
+      });
+      return () => {
+        if (tween.scrollTrigger) tween.scrollTrigger.kill();
+        tween.kill();
+        gsap.set(cards, { clearProps: 'opacity,transform' });
+      };
+    });
+
+    const groups = $$('.process-visual .sketch-progress');
+    if (groups.length) {
+      gsap.to(groups, {
         opacity: 1, stagger: .25, ease: 'none',
         scrollTrigger: { trigger: '#process', start: 'top 75%', end: 'bottom 55%', scrub: true }
+      });
+    }
+
+    // The process sketch is actually drawn as the section scrolls.
+    const paths = $$('.process-visual .sketch-progress path');
+    if (paths.length) {
+      paths.forEach(path => {
+        if (typeof path.getTotalLength !== 'function') return;
+        const length = path.getTotalLength();
+        gsap.set(path, { strokeDasharray: length, strokeDashoffset: length });
+      });
+      gsap.to(paths, {
+        strokeDashoffset: 0, ease: 'none', stagger: .18,
+        scrollTrigger: { trigger: '#process', start: 'top 72%', end: 'bottom 58%', scrub: true }
       });
     }
   }
 
   /* ----------------------------------------------------------------------
-     ABOUT — parallax portrait + very light charcoal dust (desktop only)
+     ABOUT — parallax portrait + charcoal dust (runs on touch too)
      ---------------------------------------------------------------------- */
   function initAbout() {
     if (!hasGSAP || reduced) return;
@@ -526,21 +832,22 @@
         scrollTrigger: { trigger: '#about', start: 'top bottom', end: 'bottom top', scrub: true }
       });
     }
-    if (!finePointer) return;
 
     const canvas = $('.dust-canvas');
     if (!canvas || !canvas.getContext) return;
     const ctx = canvas.getContext('2d');
+    const pointer = { x: -9999, y: -9999 };
+    const particleCount = finePointer ? 34 : 16;
     let width = 0, height = 0, particles = [], frame = null, active = false;
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = Math.min(window.devicePixelRatio || 1, finePointer ? 2 : 1.5);
       width = rect.width; height = rect.height;
       canvas.width = Math.max(1, Math.round(width * ratio));
       canvas.height = Math.max(1, Math.round(height * ratio));
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      particles = Array.from({ length: 34 }, () => ({
+      particles = Array.from({ length: particleCount }, () => ({
         x: Math.random() * width, y: Math.random() * height,
         r: Math.random() * 1.3 + .3, speed: Math.random() * .22 + .07,
         alpha: Math.random() * .22 + .05
@@ -549,9 +856,18 @@
     function draw() {
       ctx.clearRect(0, 0, width, height);
       particles.forEach(p => {
+        const dx = pointer.x - p.x;
+        const dy = pointer.y - p.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance < 80 && distance > 0) {
+          p.x += (dx / distance) * .18;
+          p.y += (dy / distance) * .18;
+        }
         p.y -= p.speed;
         p.x += Math.sin(p.y * .02) * .07;
         if (p.y < -4) { p.y = height + 4; p.x = Math.random() * width; }
+        if (p.x < -4) p.x = width + 4;
+        if (p.x > width + 4) p.x = -4;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(232, 226, 212, ${p.alpha})`;
@@ -559,6 +875,18 @@
       });
       frame = requestAnimationFrame(draw);
     }
+    const surface = photo || canvas;
+    const follow = event => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = event.clientX - rect.left;
+      pointer.y = event.clientY - rect.top;
+    };
+    const release = () => { pointer.x = -9999; pointer.y = -9999; };
+    surface.addEventListener('pointermove', follow, { passive: true });
+    surface.addEventListener('pointerdown', follow, { passive: true });
+    surface.addEventListener('pointerup', release, { passive: true });
+    surface.addEventListener('pointercancel', release, { passive: true });
+    surface.addEventListener('pointerleave', release);
     const observer = new IntersectionObserver(entries => {
       const visible = entries[0] && entries[0].isIntersecting;
       if (visible && !active) { active = true; resize(); draw(); }
@@ -585,7 +913,10 @@
       cursor.classList.add('visible');
     }, { passive: true });
     document.addEventListener('pointerover', event => {
-      cursor.classList.toggle('is-view', !!event.target.closest('.art-card'));
+      const overCard = !!event.target.closest('.art-card');
+      const overLink = !!event.target.closest('a, button, input, textarea, select, label');
+      cursor.classList.toggle('is-view', overCard);
+      cursor.classList.toggle('is-link', !overCard && overLink);
     });
     document.addEventListener('mouseleave', () => cursor.classList.remove('visible'));
   }
@@ -654,6 +985,20 @@
           if (anyOpen) window.__portfolioLenis.stop();
           else window.__portfolioLenis.start();
         }
+        if (dialog.open && hasGSAP && !reduced) {
+          if (dialog.id === 'art-details-dialog') {
+            const copy = $('.details-copy', dialog);
+            if (copy) {
+              window.gsap.from($$(':scope > *', copy), {
+                opacity: 0, y: 16, duration: .5, stagger: .07, delay: .12, ease: 'power3.out'
+              });
+            }
+          } else {
+            window.gsap.from(dialog, {
+              opacity: 0, y: 18, scale: .985, duration: .4, ease: 'power3.out'
+            });
+          }
+        }
       });
     });
   }
@@ -663,12 +1008,15 @@
      ---------------------------------------------------------------------- */
   function initProgressRail() {
     const pencil = $('.progress-pencil');
-    if (!pencil) return;
+    const ring = $('.progress-ring-fill');
+    if (!pencil && !ring) return;
+    const circumference = 2 * Math.PI * 20;
     let ticking = false;
     const update = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      pencil.style.transform = `scaleY(${Math.max(.02, progress)})`;
+      if (pencil) pencil.style.transform = `scaleY(${Math.max(.02, progress)})`;
+      if (ring) ring.style.strokeDashoffset = String(circumference * (1 - progress));
       ticking = false;
     };
     window.addEventListener('scroll', () => {
@@ -679,15 +1027,41 @@
   }
 
   /* ----------------------------------------------------------------------
+     TAP RIPPLE — visible feedback on both mouse and touch
+     ---------------------------------------------------------------------- */
+  function initTapRipple() {
+    if (reduced) return;
+    const selector = '.button, .explore-artwork-switch, .contact-method, .filter, .card-actions button, .theme-toggle, .menu-toggle, .buy-btn, .enquire-link, .pay-method, .back-to-top';
+    document.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      const target = event.target.closest(selector);
+      if (!target) return;
+      const size = Math.max(target.offsetWidth, target.offsetHeight, 48) * 1.1;
+      const ripple = document.createElement('span');
+      ripple.className = 'tap-ripple';
+      ripple.setAttribute('aria-hidden', 'true');
+      ripple.style.width = ripple.style.height = `${size}px`;
+      ripple.style.left = `${event.clientX - size / 2}px`;
+      ripple.style.top = `${event.clientY - size / 2}px`;
+      document.body.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 720);
+    }, { passive: true });
+  }
+
+  /* ----------------------------------------------------------------------
      BOOT
      ---------------------------------------------------------------------- */
   initTheme();
   initPreloader();
   initLenis();
   initHero();
+  initHeroDust();
+  initHeroParallax();
   initScrollReveals();
+  initMarquee();
   initGallery();
   initFlipFilters();
+  initFilterIndicator();
   initDetailsZoom();
   initProcess();
   initAbout();
@@ -696,4 +1070,5 @@
   initCommission();
   initDialogs();
   initProgressRail();
+  initTapRipple();
 })();
