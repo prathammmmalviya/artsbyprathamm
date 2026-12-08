@@ -17,6 +17,11 @@
   if (hasGSAP) window.gsap.registerPlugin(window.ScrollTrigger);
   else document.documentElement.classList.add('no-gsap');
 
+  // Never let the browser restore a stale scroll position on reload.
+  if ('scrollRestoration' in history) {
+    try { history.scrollRestoration = 'manual'; } catch (_) { /* ignore */ }
+  }
+
   /* ----------------------------------------------------------------------
      Small shared helpers
      ---------------------------------------------------------------------- */
@@ -32,6 +37,40 @@
 
   function escapeAttr(value) {
     return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  /* ----------------------------------------------------------------------
+     SAFE REVEALS — content stays visible until it is about to enter.
+     If an observer or animation ever fails, nothing is left hidden.
+     ---------------------------------------------------------------------- */
+  const revealVars = new WeakMap();
+  const revealObserver = ('IntersectionObserver' in window)
+    ? new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          revealObserver.unobserve(entry.target);
+          playReveal(entry.target);
+        });
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.01 })
+    : null;
+
+  function playReveal(el) {
+    if (!el || el.dataset.revealPlayed === '1') return;
+    el.dataset.revealPlayed = '1';
+    const vars = revealVars.get(el);
+    if (!vars) return;
+    window.gsap.from(el, vars);
+  }
+
+  function revealOnScroll(elements, vars) {
+    if (!hasGSAP || reduced) return;
+    elements.forEach(el => {
+      if (!el || el.dataset.revealArmed === '1') return;
+      el.dataset.revealArmed = '1';
+      revealVars.set(el, { ...vars, clearProps: 'opacity,transform' });
+      if (!revealObserver || el.getBoundingClientRect().top < window.innerHeight) playReveal(el);
+      else revealObserver.observe(el);
+    });
   }
 
   /* ----------------------------------------------------------------------
@@ -87,13 +126,19 @@
     if (!preloader) return;
 
     let finished = false;
+    let backstop = null;
     const finish = () => {
       if (finished) return;
       finished = true;
+      clearTimeout(backstop);
       document.body.classList.add('is-ready');
+      window.dispatchEvent(new Event('abp:ready'));
       if (hasGSAP && !reduced) window.gsap.to(preloader, { opacity: 0, duration: .5, onComplete: () => preloader.remove() });
       else preloader.remove();
     };
+
+    // CSS already fades the overlay after 3.2s; this is the JS mirror.
+    backstop = setTimeout(finish, 4200);
 
     if (reduced) { finish(); return; }
 
@@ -143,6 +188,15 @@
         lenis.scrollTo(target, { offset: -72 });
       });
     });
+
+    // script.js also listens for this button; stop before its native smooth
+    // scroll so Lenis remains the only thing moving the page.
+    document.addEventListener('click', event => {
+      if (!event.target.closest('#back-to-top')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      lenis.scrollTo(0);
+    }, true);
   }
 
   /* ----------------------------------------------------------------------
@@ -155,18 +209,31 @@
     const smudges = $$('.hero-sketch .sketch-smudge');
     if (!strokes.length) return;
 
-    window.gsap.set(strokes, { opacity: 1, strokeDasharray: 1500, strokeDashoffset: 1500 });
-    window.gsap.set(fills, { opacity: 0 });
-    window.gsap.set(smudges, { opacity: 0 });
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
 
-    window.gsap.timeline({ delay: .35 })
-      .to(strokes, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut', stagger: .16 })
-      .to(smudges, { opacity: .17, duration: .45 }, '-=.85')
-      .to(fills, { opacity: 1, duration: .55 }, '-=.4')
-      .to(smudges, { opacity: 0, duration: .7 }, '-=.3')
-      .from('.hero-copy .eyebrow, .hero-intro, .hero-actions', { opacity: 0, y: 20, duration: .7, stagger: .1, ease: 'power3.out' }, '-=1.2')
-      .from('.hero-collection-note', { opacity: 0, y: 30, duration: .85, ease: 'power3.out' }, '-=1.25')
-      .from('.scroll-cue', { opacity: 0, duration: .5 }, '-=.6');
+      window.gsap.set(strokes, { opacity: 1, strokeDasharray: 1500, strokeDashoffset: 1500 });
+      window.gsap.set(fills, { opacity: 0 });
+      window.gsap.set(smudges, { opacity: 0 });
+
+      window.gsap.timeline({ delay: .15 })
+        .to(strokes, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut', stagger: .16 })
+        .to(smudges, { opacity: .17, duration: .45 }, '-=.85')
+        .to(fills, { opacity: 1, duration: .55 }, '-=.4')
+        .to(smudges, { opacity: 0, duration: .7 }, '-=.3')
+        .from('.hero-copy .eyebrow, .hero-intro, .hero-actions', { opacity: 0, y: 20, duration: .7, stagger: .1, ease: 'power3.out' }, '-=1.2')
+        .from('.hero-collection-note', { opacity: 0, y: 30, duration: .85, ease: 'power3.out' }, '-=1.25')
+        .from('.scroll-cue', { opacity: 0, duration: .5 }, '-=.6');
+    };
+
+    // Play the signature draw after the preloader, not behind it.
+    if (document.body.classList.contains('is-ready')) start();
+    else {
+      window.addEventListener('abp:ready', start, { once: true });
+      setTimeout(start, 4200);
+    }
   }
 
   /* ----------------------------------------------------------------------
@@ -300,23 +367,14 @@
      ---------------------------------------------------------------------- */
   function initScrollReveals() {
     if (!hasGSAP || reduced) return;
-    const gsap = window.gsap;
 
-    $$('[data-reveal]').forEach(el => {
-      gsap.from(el, {
-        opacity: 0, y: 26, duration: .8, ease: 'power3.out',
-        scrollTrigger: { trigger: el, start: 'top 88%', once: true }
-      });
+    revealOnScroll($$('[data-reveal]'), {
+      opacity: 0, y: 26, duration: .8, ease: 'power3.out'
     });
 
     // Section-level reveals also run on phones, where pointer effects are limited.
-    $$('.section-heading, .filters, .about-mark, .about-content, .about-side, .process-visual, .contact-methods, .commission-form, .contact-social, .gallery-hint').forEach(el => {
-      if (el.dataset.gsapReveal === '1') return;
-      el.dataset.gsapReveal = '1';
-      gsap.from(el, {
-        opacity: 0, y: 24, duration: .8, ease: 'power3.out',
-        scrollTrigger: { trigger: el, start: 'top 92%', once: true }
-      });
+    revealOnScroll($$('.section-heading, .filters, .about-mark, .about-content, .about-side, .process-visual, .contact-methods, .commission-form, .contact-social, .gallery-hint'), {
+      opacity: 0, y: 24, duration: .8, ease: 'power3.out'
     });
 
     // Simple word-level reveal for short, plain-text headings only.
@@ -325,9 +383,8 @@
       const words = el.textContent.trim().split(/\s+/);
       el.innerHTML = words.map(word => `<span class="split-word"><span>${escapeAttr(word)}</span></span>`).join(' ');
       el.dataset.splitDone = '1';
-      gsap.from($$('.split-word > span', el), {
-        yPercent: 110, opacity: 0, duration: .75, stagger: .055, ease: 'power3.out',
-        scrollTrigger: { trigger: el, start: 'top 90%', once: true }
+      revealOnScroll($$('.split-word > span', el), {
+        yPercent: 110, opacity: 0, duration: .75, stagger: .055, ease: 'power3.out'
       });
     });
   }
@@ -578,12 +635,9 @@
         });
 
         tiltCard(card, image);
-        if (hasGSAP && !reduced) {
-          window.gsap.from(wrapper, {
-            opacity: 0, y: 34, duration: .7, ease: 'power3.out',
-            scrollTrigger: { trigger: wrapper, start: 'top 93%', once: true }
-          });
-        }
+        revealOnScroll([wrapper], {
+          opacity: 0, y: 34, duration: .7, ease: 'power3.out'
+        });
       });
       scheduleRefresh();
     }
@@ -765,36 +819,64 @@
       const viewport = $('.process-viewport');
       const track = $('.process-grid');
       if (!section || !viewport || !track) return () => {};
-      const distance = () => Math.max(0, track.scrollWidth - viewport.clientWidth + 40);
-      const tween = gsap.to(track, {
-        x: () => -distance(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top top',
-          end: () => `+=${distance() + 160}`,
-          pin: true,
-          scrub: 1,
-          invalidateOnRefresh: true
-        }
-      });
-      return () => { if (tween.scrollTrigger) tween.scrollTrigger.kill(); tween.kill(); };
-    });
+      let tween = null;
 
-    // On phones the steps stack, so reveal them one by one as they arrive.
-    mm.add('(max-width: 860px)', () => {
-      const cards = $$('.process-grid article');
-      if (!cards.length) return () => {};
-      const tween = gsap.from(cards, {
-        opacity: 0, y: 30, duration: .7, stagger: .14, ease: 'power3.out',
-        scrollTrigger: { trigger: '#process', start: 'top 74%', once: true }
-      });
+      // Only pin when the three steps are actually wider than the screen.
+      // On very wide monitors they fit, so a pin would just freeze the page.
+      const build = () => {
+        if (tween) {
+          if (tween.scrollTrigger) tween.scrollTrigger.kill();
+          tween.kill();
+          tween = null;
+        }
+        gsap.set(track, { clearProps: 'transform' });
+        const travel = track.scrollWidth - viewport.clientWidth + 40;
+        if (travel < 60) return;
+        tween = gsap.to(track, {
+          x: () => -Math.max(0, track.scrollWidth - viewport.clientWidth + 40),
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: () => `+=${Math.max(0, track.scrollWidth - viewport.clientWidth + 40) + 160}`,
+            pin: true,
+            scrub: 1,
+            invalidateOnRefresh: true
+          }
+        });
+      };
+
+      build();
+
+      // Rebuild when the window changes size by a meaningful amount.
+      let lastWidth = window.innerWidth;
+      let resizeTimer = null;
+      const onResize = () => {
+        if (Math.abs(window.innerWidth - lastWidth) < 80) return;
+        lastWidth = window.innerWidth;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(build, 250);
+      };
+      window.addEventListener('resize', onResize);
+
       return () => {
-        if (tween.scrollTrigger) tween.scrollTrigger.kill();
-        tween.kill();
-        gsap.set(cards, { clearProps: 'opacity,transform' });
+        window.removeEventListener('resize', onResize);
+        clearTimeout(resizeTimer);
+        if (tween) {
+          if (tween.scrollTrigger) tween.scrollTrigger.kill();
+          tween.kill();
+        }
+        gsap.set(track, { clearProps: 'transform' });
       };
     });
+
+    // On phones/tablets the steps stack, so reveal them as they arrive.
+    // Desktop uses the pinned horizontal track instead.
+    if (window.matchMedia('(max-width: 860px)').matches) {
+      revealOnScroll($$('.process-grid article'), {
+        opacity: 0, y: 30, duration: .7, stagger: .14, ease: 'power3.out'
+      });
+    }
 
     const groups = $$('.process-visual .sketch-progress');
     if (groups.length) {
@@ -1049,11 +1131,22 @@
   }
 
   /* ----------------------------------------------------------------------
+     REFRESH HOOKS — measure again once fonts/images have settled
+     ---------------------------------------------------------------------- */
+  function initRefreshHooks() {
+    if (!hasGSAP) return;
+    const refresh = () => window.ScrollTrigger.refresh();
+    window.addEventListener('load', refresh);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh).catch(() => {});
+  }
+
+  /* ----------------------------------------------------------------------
      BOOT
      ---------------------------------------------------------------------- */
   initTheme();
   initPreloader();
   initLenis();
+  initRefreshHooks();
   initHero();
   initHeroDust();
   initHeroParallax();

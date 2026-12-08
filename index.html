@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    /* Start every visit at the top instead of a restored scroll position. */
+    if ('scrollRestoration' in history) { try { history.scrollRestoration = 'manual'; } catch (_) {} }
+  </script>
   <title>Pratham — The Art of Details</title>
   <meta name="description" content="Pratham is a self-driven sketch artist from India working in graphite and charcoal. Explore original portraits, devotional art and studies in light and shadow.">
   <meta name="theme-color" content="#11110f">
@@ -27,7 +31,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <noscript><style>.preloader{display:none}.sketch-stroke{opacity:0}.sketch-fill{opacity:1}.skeleton-card{display:none}</style></noscript>
 
@@ -158,7 +162,11 @@
         <a class="underlined-link" href="#work">Explore available art <span>↗</span></a>
       </div>
       <div class="about-side">
-        <div class="about-photo-placeholder"><canvas class="dust-canvas" aria-hidden="true"></canvas><span>THE ARTIST<br>AT WORK</span><i>✳</i></div>
+        <figure class="about-photo-placeholder about-photo-real">
+          <img class="about-photo-img" src="assets/artist-at-work.jpg" alt="Pratham at work in the studio." width="941" height="1129" loading="lazy" decoding="async">
+          <canvas class="dust-canvas" aria-hidden="true"></canvas>
+          <figcaption class="about-photo-caption">THE ARTIST<br>AT WORK</figcaption>
+        </figure>
         <p>BASED IN INDIA<br>WORKING IN GRAPHITE & CHARCOAL</p>
         <div class="artist-stamp" aria-hidden="true">
           <span class="stamp-ring">
