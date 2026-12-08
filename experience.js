@@ -793,15 +793,19 @@
       image.addEventListener('pointerleave', reset);
     }
 
-    // Smooth close: animate out, then use the original close() method.
+    // Smooth close: animate the contents, then use the original close().
     document.addEventListener('click', event => {
       if (!event.target.closest('#details-close')) return;
       const dialog = $('#art-details-dialog');
       if (!dialog || !dialog.open) return;
       event.stopPropagation();
-      window.gsap.to(dialog, {
-        opacity: 0, scale: .98, duration: .26, ease: 'power2.in',
-        onComplete: () => { dialog.close(); window.gsap.set(dialog, { clearProps: 'opacity,scale' }); }
+      const panel = $('.details-layout', dialog) || dialog.firstElementChild || dialog;
+      window.gsap.to(panel, {
+        opacity: 0, y: 10, duration: .22, ease: 'power2.in',
+        onComplete: () => {
+          dialog.close();
+          window.gsap.set(panel, { clearProps: 'opacity,y' });
+        }
       });
     }, true);
   }
@@ -1076,9 +1080,17 @@
               });
             }
           } else {
-            window.gsap.from(dialog, {
-              opacity: 0, y: 18, scale: .985, duration: .4, ease: 'power3.out'
-            });
+            // Animate the dialog's contents, never the <dialog> itself.
+            // Chrome removes a modal dialog from the top layer if GSAP writes
+            // transforms/opacity on the dialog element itself, which makes the
+            // panel jump to the bottom of the document (looks like "nothing
+            // happened" when opening the payment dialog).
+            const content = $$(':scope > *', dialog);
+            if (content.length) {
+              window.gsap.from(content, {
+                opacity: 0, y: 18, duration: .4, stagger: .06, ease: 'power3.out'
+              });
+            }
           }
         }
       });
